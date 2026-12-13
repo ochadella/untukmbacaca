@@ -29,6 +29,7 @@
   .letter h3{display:inline-block;font-size:19px;font-weight:700;margin:26px 0 12px;padding:2px 8px;background:linear-gradient(transparent 45%,rgba(255,226,26,.75) 45%);border-radius:3px}
   .letter .sign{font-size:22px;margin-top:22px}
   .cursor{display:inline-block;width:2px;height:1.1em;background:var(--red);vertical-align:-.15em;margin-left:1px;animation:blink .8s steps(1) infinite}
+  .cursor.paused{animation:none}
   @keyframes blink{50%{opacity:0}}
 
   /* controls */
@@ -88,6 +89,7 @@
 </div>
 
 <div class="controls">
+    <button id="pause">Pause</button>
     <button id="skip">Tampilkan semua</button>
 </div>
 
@@ -106,7 +108,7 @@ function soundOff(){ if (typingSound){ typingSound = false; keys.pause(); } }
 /* ---------- typing engine ---------- */
 // ~15.000 karakter -> kecepatan rata-rata ~60ms/huruf + jeda = ~15-18 menit
 const BASE = 24;
-let bi = 0, ci = 0, el = null, timer = null, done = false;
+let bi = 0, ci = 0, el = null, timer = null, done = false, paused = false;
 const cursor = document.createElement('span'); cursor.className = 'cursor';
 
 function nearBottom(){ return window.innerHeight + window.scrollY > document.body.scrollHeight - 220; }
@@ -119,6 +121,7 @@ function newBlock(){
   letter.appendChild(el);
 }
 function step(){
+  if (paused) return;
   if (bi >= BLOCKS.length){ finish(); return; }
   if (!el) newBlock();
   const text = BLOCKS[bi][1];
@@ -143,8 +146,26 @@ function step(){
 function finish(){
   done = true; clearTimeout(timer); soundOff();
   document.getElementById('skip').style.display = 'none';
+  document.getElementById('pause').style.display = 'none';
+}
+function togglePause(){
+  if (done) return;
+  const btn = document.getElementById('pause');
+  if (paused){
+    paused = false;
+    cursor.classList.remove('paused');
+    btn.textContent = 'Pause';
+    timer = setTimeout(step, 250);
+  } else {
+    paused = true;
+    clearTimeout(timer);
+    soundOff();
+    cursor.classList.add('paused');
+    btn.textContent = 'Lanjutkan';
+  }
 }
 function showAll(){
+  paused = false;
   clearTimeout(timer);
   letter.innerHTML = '';
   BLOCKS.forEach(([type, text]) => {
@@ -162,6 +183,7 @@ document.getElementById('start').onclick = () => {
   setTimeout(step, 700);
 };
 document.getElementById('skip').onclick = showAll;
+document.getElementById('pause').onclick = togglePause;
 </script>
 </body>
 </html>
